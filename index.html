@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tacitus — the second brain your AI agents can actually use</title>
+<meta name="description" content="A plain-Markdown vault that speaks MCP: agents search under a token budget, remember with provenance, and write with a diff and an undo. Local-first, one native binary, MIT." />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<meta property="og:title" content="Tacitus — the second brain your AI agents can actually use" />
+<meta property="og:description" content="A plain-Markdown vault that speaks MCP. Local-first, 25 typed tools, one native binary, MIT." />
+<meta property="og:url" content="https://tacitus.md" />
+<meta property="og:type" content="website" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #eff1ec;
+    --ink: #20242a;
+    --tyrian: #7a1050;
+    --bronze: #8c6a3f;
+    --dim: #5c625e;
+    --card: #ffffff;
+    --line: #d8dcd3;
+    --code-ink: #33383f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Source Serif 4", Georgia, serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  ::selection { background: var(--tyrian); color: var(--paper); }
+  a { color: var(--tyrian); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--tyrian);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .page {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+  /* ---- frontmatter hero: the page opens like a note ---- */
+  .fm {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 1.9;
+    margin-bottom: 40px;
+  }
+  .fm .fence { color: var(--tyrian); letter-spacing: 0.1em; }
+  .fm .k { color: var(--bronze); }
+  .fm .v { color: var(--ink); }
+  .fm div { opacity: 0; animation: rise 0.45s ease forwards; }
+  .fm div:nth-child(1) { animation-delay: 0.05s; }
+  .fm div:nth-child(2) { animation-delay: 0.12s; }
+  .fm div:nth-child(3) { animation-delay: 0.19s; }
+  .fm div:nth-child(4) { animation-delay: 0.26s; }
+  .fm div:nth-child(5) { animation-delay: 0.33s; }
+  .fm div:nth-child(6) { animation-delay: 0.40s; }
+  .fm div:nth-child(7) { animation-delay: 0.47s; }
+  .fm div:nth-child(8) { animation-delay: 0.54s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .fm div { animation: none; opacity: 1; }
+    html { scroll-behavior: auto; }
+  }
+
+  h1 {
+    font-family: "Young Serif", Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(2rem, 6vw, 3.1rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    margin-bottom: 22px;
+  }
+  h1 em { font-style: normal; color: var(--tyrian); }
+  .lead { font-size: 19px; margin-bottom: 30px; max-width: 60ch; }
+  .lead .wl { white-space: nowrap; }
+
+  /* section headings keep their ## marks — this page is a note */
+  h2 {
+    font-family: "Young Serif", Georgia, serif;
+    font-weight: 400;
+    font-size: 1.45rem;
+    margin: 64px 0 16px;
+  }
+  h2::before {
+    content: "## ";
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 1.05rem;
+    color: var(--tyrian);
+    vertical-align: 2px;
+  }
+
+  p + p { margin-top: 14px; }
+  .dim { color: var(--dim); }
+  .small { font-size: 14px; }
+
+  pre {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--code-ink);
+    position: relative;
+    margin: 14px 0;
+  }
+  pre .c { color: var(--dim); }
+  pre .p { color: var(--tyrian); }
+  .copy {
+    position: absolute;
+    top: 8px; right: 8px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--dim);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 3px 9px;
+    cursor: pointer;
+  }
+  .copy:hover { color: var(--tyrian); border-color: var(--tyrian); }
+
+  .links-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    margin-top: 18px;
+  }
+  .links-row a .br { color: var(--bronze); }
+
+  /* task-list features — [x] shipped, [ ] honest roadmap */
+  ul.tasks { list-style: none; margin-top: 6px; }
+  ul.tasks li {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  ul.tasks li:last-child { border-bottom: none; }
+  ul.tasks .box {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13.5px;
+    color: var(--tyrian);
+    padding-top: 3px;
+  }
+  ul.tasks li.todo .box { color: var(--bronze); }
+  ul.tasks b { font-weight: 600; }
+  ul.tasks li.todo { color: var(--dim); }
+
+  .tree { margin-top: 4px; }
+  .tree .c { user-select: none; }
+
+  footer {
+    margin-top: 72px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  footer .fence { color: var(--tyrian); letter-spacing: 0.1em; display: block; margin-bottom: 14px; }
+  footer .sig { margin-top: 10px; }
+  footer .sig .domain { color: var(--ink); }
+
+  @media (max-width: 480px) {
+    .page { padding: 32px 18px 64px; }
+    .lead { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="fm" aria-label="frontmatter">
+    <div><span class="fence">---</span></div>
+    <div><span class="k">title</span><span class="v">: Tacitus</span></div>
+    <div><span class="k">type</span><span class="v">: agent-native second brain</span></div>
+    <div><span class="k">format</span><span class="v">: markdown + yaml, on your own disk</span></div>
+    <div><span class="k">tools</span><span class="v">: 25</span></div>
+    <div><span class="k">license</span><span class="v">: MIT</span></div>
+    <div><span class="fence">---</span></div>
+  </header>
+
+  <main>
+    <h1>The second brain your AI&nbsp;agents can <em>actually use</em>.</h1>
+
+    <p class="lead">
+      Tacitus is a plain-Markdown vault that speaks MCP. Your notes stay files on your
+      disk — while Claude Code or any MCP agent searches them <span class="wl">under a token
+      budget</span>, remembers what it learned with provenance, and writes with a diff
+      and an undo.
+    </p>
+
+    <pre><span class="c"># one native binary — no runtime, no cloud, works offline</span>
+curl -LsSf https://github.com/ionasrobert/tacitus-mcp-server/releases/latest/download/tacitus-mcp-installer.sh | sh<button class="copy" data-copy="curl -LsSf https://github.com/ionasrobert/tacitus-mcp-server/releases/latest/download/tacitus-mcp-installer.sh | sh">copy</button></pre>
+    <p class="small dim mono">windows: same URL, <a href="https://github.com/ionasrobert/tacitus-mcp-server/releases/latest">tacitus-mcp-installer.ps1</a> · via npm: npx -y @dashiro/tacitus-mcp-server ./vault</p>
+
+    <nav class="links-row" aria-label="project links">
+      <a href="https://github.com/ionasrobert/tacitus-mcp-server"><span class="br">[[</span>github<span class="br">]]</span></a>
+      <a href="https://www.npmjs.com/package/@dashiro/tacitus-mcp-server"><span class="br">[[</span>npm<span class="br">]]</span></a>
+      <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ionasrobert/tacitus-mcp-server"><span class="br">[[</span>mcp-registry<span class="br">]]</span></a>
+      <a href="https://github.com/ionasrobert/tacitus-mcp-server/blob/main/docs/MCP_API.md"><span class="br">[[</span>api-docs<span class="br">]]</span></a>
+    </nav>
+
+    <h2 id="connect">Connect an agent</h2>
+    <p>Point the server at any folder of Markdown. Claude Code:</p>
+    <pre>claude mcp add tacitus -- tacitus-mcp ~/vault<button class="copy" data-copy="claude mcp add tacitus -- tacitus-mcp ~/vault">copy</button></pre>
+    <p>Any other MCP client:</p>
+    <pre>{ <span class="p">"mcpServers"</span>: { <span class="p">"tacitus"</span>: { <span class="p">"command"</span>: "tacitus-mcp", <span class="p">"args"</span>: ["~/vault"] } } }</pre>
+
+    <h2 id="tools">What agents get</h2>
+    <ul class="tasks">
+      <li><span class="box">- [x]</span><span><b>Search under a token budget.</b> Hybrid lexical + semantic, ranked snippets with scores and token counts — never whole notes.</span></li>
+      <li><span class="box">- [x]</span><span><b>Memory with provenance.</b> Every remembered fact carries its source, author, and timestamp. Conflicting memories are flagged, not silently resolved.</span></li>
+      <li><span class="box">- [x]</span><span><b>Transactional writes.</b> Propose → diff → commit → revert. Idempotent retries, every change versioned and audited.</span></li>
+      <li><span class="box">- [x]</span><span><b>The graph as an API.</b> Links, backlinks, neighbors — plus link suggestions scored by mentions, similarity, and shared tags.</span></li>
+      <li><span class="box">- [x]</span><span><b>Structured everything.</b> 25 typed tools; errors return <span class="mono small">{code, reason, suggestion}</span> so agents can recover instead of guessing.</span></li>
+      <li><span class="box">- [x]</span><span><b>Templates, tasks, property queries.</b> Frontmatter as a typed, queryable database; checklists as real entities.</span></li>
+      <li class="todo"><span class="box">- [ ]</span><span><b>CRDT sync.</b> Next up — watch the repo.</span></li>
+    </ul>
+
+    <h2 id="yours">The vault stays yours</h2>
+    <p>No database owns your notes. Everything Tacitus adds lives in one sidecar folder:</p>
+    <pre class="tree">vault/
+├── ideas.md
+├── projects/
+│   └── launch.md
+└── .tacitus/     <span class="c">← everything Tacitus adds</span>
+    ├── memory/   <span class="c">agent memories — markdown + yaml, like everything else</span>
+    ├── history/  <span class="c">every write, revertible</span>
+    └── audit.log <span class="c">who changed what, and when</span></pre>
+    <p>Delete <span class="mono small">.tacitus/</span> and your vault is untouched. Point any other tool at the same folder. Exit cost: zero.</p>
+
+    <h2 id="desktop">And a desktop for humans</h2>
+    <p>
+      Agents are first-class here — but you still get an app: a Markdown editor with
+      wikilinks and backlinks, a 2D graph, table views over frontmatter, live task
+      lists, and a chat companion that answers from your notes through local Ollama,
+      citing the <span class="mono small">[[notes]]</span> it used. In development,
+      built in the open.
+    </p>
+  </main>
+
+  <footer>
+    <span class="fence">---</span>
+    <span>MIT · built in Rust · <a href="https://github.com/ionasrobert/tacitus-mcp-server">github.com/ionasrobert/tacitus-mcp-server</a></span>
+    <div class="sig"><span class="domain">tacitus.md</span> — even the domain is a Markdown file.</div>
+  </footer>
+
+</div>
+<script>
+  for (const btn of document.querySelectorAll(".copy")) {
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy);
+        btn.textContent = "copied";
+        setTimeout(() => (btn.textContent = "copy"), 1500);
+      } catch { /* clipboard unavailable */ }
+    });
+  }
+</script>
+</body>
+</html>
