@@ -28,6 +28,16 @@ page() { # page <slug> <title> <body-html-file>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-E9JWXEP1DN"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-E9JWXEP1DN');
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>$title · Tacitus docs</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
