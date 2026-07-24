@@ -1,0 +1,17 @@
+[Unit]
+Description=Tacitus waitlist endpoint (127.0.0.1:8090)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/tacitus-waitlist/tacitus_waitlist.py
+Restart=on-failure
+# Hardening: it only appends to its own state dir.
+DynamicUser=yes
+StateDirectory=tacitus-waitlist
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/tacitus-waitlist
+
+[Install]
+WantedBy=multi-user.target

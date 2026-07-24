@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Documentation · Tacitus docs</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/docs.css" />
+</head>
+<body>
+<div class="page">
+<nav class="top" aria-label="site">
+  <a href="/"><span class="br">[[</span>tacitus.md<span class="br">]]</span></a>
+  <a href="/docs/mcp-api.html"><span class="br">[[</span>mcp-api<span class="br">]]</span></a>
+  <a href="/docs/plugins.html"><span class="br">[[</span>plugins<span class="br">]]</span></a>
+  <a href="/docs/data-format.html"><span class="br">[[</span>data-format<span class="br">]]</span></a>
+  <a href="/pricing.html"><span class="br">[[</span>pricing<span class="br">]]</span></a>
+</nav>
+<article class="md">
+<h1>Documentation</h1>
+<p>Everything an agent — or a plugin author — needs. The MCP tool contract <strong>is</strong>
+the public API: the same surface the desktop app builds on.</p>
+<h2>Start here</h2>
+<ul>
+<li><a href="/docs/mcp-api.html"><strong>MCP API reference</strong></a> — all 25 tools: transport,
+envelope, parameters, structured errors.</li>
+<li><a href="/docs/plugins.html"><strong>Plugins</strong></a> — a plugin is just an MCP client.
+Python / TypeScript / Rust quickstarts and ground rules.</li>
+<li><a href="/docs/data-format.html"><strong>Data format</strong></a> — the <code>.tacitus/</code> sidecar spec:
+memory, history, audit log, vectors. Plain files, no lock-in.</li>
+</ul>
+<h2>Elsewhere</h2>
+<ul>
+<li><a href="https://github.com/ionasrobert/tacitus-mcp-server">GitHub</a> — source, issues, releases.</li>
+<li><a href="https://www.npmjs.com/package/@dashiro/tacitus-mcp-server">npm</a> — <code>npx -y @dashiro/tacitus-mcp-server ./vault</code>.</li>
+<li><a href="https://github.com/ionasrobert/tacitus-mcp-server/tree/main/examples">Runnable examples</a> — two complete zero-dependency plugins.</li>
+</ul>
+</article>
+<footer class="site">
+  <span class="fence">---</span>
+  <span>MIT · <a href="https://github.com/ionasrobert/tacitus-mcp-server">github.com/ionasrobert/tacitus-mcp-server</a></span>
+</footer>
+</div>
+</body>
+</html>

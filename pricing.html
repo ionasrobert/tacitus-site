@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pricing · Tacitus</title>
+<meta name="description" content="The core is free forever — MIT, local-first. Paid tiers (Sync, Cloud, Enterprise) are coming; join the waitlist." />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/docs.css" />
+<style>
+  .tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 26px 0 8px; }
+  @media (max-width: 620px) { .tiers { grid-template-columns: 1fr; } }
+  .tier {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .tier.now { border-color: var(--tyrian); }
+  .tier .box {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--tyrian);
+  }
+  .tier.soon .box { color: var(--bronze); }
+  .tier h2 {
+    font-family: "Young Serif", Georgia, serif;
+    font-weight: 400;
+    font-size: 1.25rem;
+    display: inline;
+    margin-left: 6px;
+  }
+  .tier .price {
+    float: right;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    color: var(--dim);
+    padding-top: 5px;
+  }
+  .tier ul { list-style: none; margin-top: 12px; font-size: 15px; }
+  .tier li { padding: 3px 0; }
+  .tier li::before { content: "· "; color: var(--bronze); }
+  .tier .note {
+    margin-top: 12px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    color: var(--dim);
+  }
+  h1 { font-family: "Young Serif", Georgia, serif; font-weight: 400; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.12; }
+  .lead { font-size: 18px; margin-top: 14px; max-width: 58ch; }
+
+  #waitlist {
+    margin-top: 40px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  #waitlist h2 { font-family: "Young Serif", Georgia, serif; font-weight: 400; font-size: 1.3rem; margin-bottom: 6px; }
+  #waitlist p { color: var(--dim); font-size: 15px; margin-bottom: 14px; }
+  #waitlist form { display: flex; flex-wrap: wrap; gap: 8px; }
+  #waitlist input[type="email"], #waitlist select, #waitlist button {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13.5px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  #waitlist input[type="email"] { flex: 1; min-width: 220px; }
+  #waitlist button { background: var(--tyrian); color: #fff; border-color: var(--tyrian); cursor: pointer; }
+  #waitlist button:hover { filter: brightness(1.12); }
+  #waitlist input:focus-visible, #waitlist select:focus-visible, #waitlist button:focus-visible {
+    outline: 2px solid var(--tyrian); outline-offset: 2px;
+  }
+  #wl-msg { margin-top: 10px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
+  #wl-msg.ok { color: #2e6b3f; }
+  #wl-msg.err { color: #a4262c; }
+  .hp { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <nav class="top" aria-label="site">
+    <a href="/"><span class="br">[[</span>tacitus.md<span class="br">]]</span></a>
+    <a href="/docs/index.html"><span class="br">[[</span>docs<span class="br">]]</span></a>
+    <a href="/pricing.html" class="here"><span class="br">[[</span>pricing<span class="br">]]</span></a>
+    <a href="https://github.com/ionasrobert/tacitus-mcp-server"><span class="br">[[</span>github<span class="br">]]</span></a>
+  </nav>
+
+  <h1>The core is free. Forever.</h1>
+  <p class="lead">
+    Tacitus is MIT-licensed and local-first — the server, the tools, the format.
+    Paid tiers add what a single machine can't: sync, a hosted memory API for
+    your agents, and team controls. They're in development; the waitlist tells
+    us what to build first.
+  </p>
+
+  <div class="tiers">
+    <section class="tier now">
+      <span class="price">$0</span>
+      <span class="box">- [x]</span><h2>Core</h2>
+      <ul>
+        <li>MCP server, all 25 tools</li>
+        <li>Memory with provenance, transactional writes</li>
+        <li>Hybrid search, graph API, templates, tasks</li>
+        <li>Your files, your disk, works offline</li>
+      </ul>
+      <p class="note">available now — MIT, no account, no telemetry</p>
+    </section>
+
+    <section class="tier soon">
+      <span class="price">$3/mo</span>
+      <span class="box">- [ ]</span><h2>Sync</h2>
+      <ul>
+        <li>CRDT sync between your devices</li>
+        <li>No conflicts, no lost edits</li>
+        <li>End-to-end encrypted</li>
+      </ul>
+      <p class="note">in development</p>
+    </section>
+
+    <section class="tier soon">
+      <span class="price">$8/mo</span>
+      <span class="box">- [ ]</span><h2>Cloud</h2>
+      <ul>
+        <li>Everything in Sync</li>
+        <li>Hosted agent-memory API — your agents' brain, reachable from anywhere</li>
+        <li>Usage-based memory for multi-agent setups</li>
+      </ul>
+      <p class="note">in development</p>
+    </section>
+
+    <section class="tier soon">
+      <span class="price">$15/user/mo</span>
+      <span class="box">- [ ]</span><h2>Enterprise</h2>
+      <ul>
+        <li>Shared team vaults</li>
+        <li>RBAC + audit across agents and people</li>
+        <li>SSO</li>
+      </ul>
+      <p class="note">planned</p>
+    </section>
+  </div>
+
+  <section id="waitlist">
+    <h2>Get notified</h2>
+    <p>One email when your tier ships. Nothing else, ever.</p>
+    <form id="wl-form">
+      <input type="email" id="wl-email" name="email" placeholder="you@example.com" required autocomplete="email" />
+      <select id="wl-tier" name="tier" aria-label="Tier">
+        <option value="sync">Sync — $3/mo</option>
+        <option value="cloud" selected>Cloud — $8/mo</option>
+        <option value="enterprise">Enterprise</option>
+      </select>
+      <input type="text" class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <button type="submit">Notify me</button>
+    </form>
+    <div id="wl-msg" role="status"></div>
+  </section>
+
+  <footer class="site">
+    <span class="fence">---</span>
+    <span>MIT · <a href="https://github.com/ionasrobert/tacitus-mcp-server">github.com/ionasrobert/tacitus-mcp-server</a></span>
+  </footer>
+
+</div>
+<script>
+  const form = document.getElementById("wl-form");
+  const msg = document.getElementById("wl-msg");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    msg.textContent = "…";
+    msg.className = "";
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("wl-email").value.trim(),
+          tier: document.getElementById("wl-tier").value,
+          website: form.elements.website.value, // honeypot
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        msg.textContent = "You're on the list. We'll email you once, at launch.";
+        msg.className = "ok";
+        form.reset();
+      } else {
+        msg.textContent = data.error || "Something went wrong — try again.";
+        msg.className = "err";
+      }
+    } catch {
+      msg.textContent = "Network error — try again in a moment.";
+      msg.className = "err";
+    }
+  });
+</script>
+</body>
+</html>

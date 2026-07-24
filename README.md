@@ -1,15 +1,22 @@
 # tacitus-site
 
-The landing page for [tacitus.md](https://tacitus.md) — a static one-pager, no build step.
+The website for [tacitus.md](https://tacitus.md) — static pages, no framework.
 
-## Deploy
+- `index.html` — landing ("the page is a rendered Markdown note")
+- `pricing.html` — tiers as a task list + waitlist form
+- `build-docs.sh` — renders `../tacitus-mcp-server/docs/*.md` into `docs/` (needs the sibling checkout; uses `npx marked`)
+- `deploy/tacitus.md.conf` — mirror of the production nginx vhost
+- `deploy/waitlist/` — the `/api/waitlist` endpoint: stdlib-only Python + hardened systemd unit (`DynamicUser`, state in `/var/lib/tacitus-waitlist/`)
 
-Hosted on `h2` (nginx, `/var/www/tacitus.md`, TLS via certbot):
+## Deploy (host: h2)
 
 ```sh
-rsync -a index.html favicon.svg h2:/var/www/tacitus.md/
+./build-docs.sh                                            # if docs changed
+rsync -a index.html pricing.html favicon.svg assets docs h2:/var/www/tacitus.md/
+# config/service changes additionally need:
+#   scp deploy/tacitus.md.conf h2:/etc/nginx/sites-enabled/tacitus.md.conf
+#   scp deploy/waitlist/* h2:/opt/tacitus-waitlist/ (+ unit to /etc/systemd/system/)
+#   ssh h2 'nginx -t && systemctl reload nginx'
 ```
 
-`deploy/tacitus.md.conf` mirrors the production vhost
-(`/etc/nginx/sites-enabled/tacitus.md.conf`, certbot-managed TLS blocks included).
-A mirror also builds on GitHub Pages: <https://ionasrobert.github.io/tacitus-site/>.
+Waitlist signups: `ssh h2 'cat /var/lib/tacitus-waitlist/waitlist.jsonl'`
