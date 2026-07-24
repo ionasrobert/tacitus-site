@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-E9JWXEP1DN"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-E9JWXEP1DN');
+</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sync (beta) · Tacitus docs</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/docs.css" />
+</head>
+<body>
+<div class="page">
+<nav class="top" aria-label="site">
+  <a href="/"><span class="br">[[</span>tacitus.md<span class="br">]]</span></a>
+  <a href="/docs/mcp-api.html"><span class="br">[[</span>mcp-api<span class="br">]]</span></a>
+  <a href="/docs/plugins.html"><span class="br">[[</span>plugins<span class="br">]]</span></a>
+  <a href="/docs/data-format.html"><span class="br">[[</span>data-format<span class="br">]]</span></a>
+  <a href="/docs/sync.html" class="here"><span class="br">[[</span>sync<span class="br">]]</span></a>
+  <a href="/pricing.html"><span class="br">[[</span>pricing<span class="br">]]</span></a>
+</nav>
+<article class="md">
+<h1>Tacitus Sync (beta)</h1>
+<p>CRDT sync between your devices — end-to-end encrypted, relay-based,
+open-source and self-hostable. The relay never sees plaintext.</p>
+<h2>Quick start</h2>
+<pre><code class="language-bash"># device 1
+tacitus-mcp sync init --vault ~/vault          # prints your vault code
+tacitus-mcp sync once --vault ~/vault
+
+# device 2 — paste the code from device 1
+tacitus-mcp sync init --vault ~/vault --code tacitus-xxxx-xxxx-…
+tacitus-mcp sync once --vault ~/vault
+
+# keep syncing in the background (30s scan interval)
+tacitus-mcp sync run --vault ~/vault
+</code></pre>
+<p>Default relay: <code>wss://sync.tacitus.md</code> (beta, free). Self-host with
+<code>--relay wss://your-host</code> — the relay is <code>crates/tacitus-relay</code>
+(Docker image included).</p>
+<h2>The vault code IS the key</h2>
+<p><code>sync init</code> generates a ~160-bit code (<code>tacitus-xxxx-…</code>). Everything
+derives from it deterministically — same code on any device = same vault:</p>
+<pre><code>root       = argon2id(code, fixed salt v1)
+vault_key  = HKDF(root, &quot;tacitus/v1/vault-key&quot;)     # XChaCha20-Poly1305
+vault_id   = HKDF(root, &quot;tacitus/v1/vault-id&quot;)      # all the relay learns
+auth_token = HKDF(root, &quot;tacitus/v1/relay-token&quot;)   # one-way from root
+</code></pre>
+<ul>
+<li>Anyone with the code can read (and write) the vault. Share it like a key.</li>
+<li><strong>Lose the code and the relay&#39;s copy is permanently undecryptable.</strong> Your
+local files are plain Markdown on disk and are never at risk — re-run
+<code>sync init</code> for a fresh code and vault.</li>
+<li>Note ids, device ids, and contents travel inside the ciphertext. The relay
+sees: vault_id, token, sequence numbers, blob sizes, timestamps, IPs.</li>
+</ul>
+<h2>What syncs</h2>
+<ul>
+<li>Notes (<code>**/*.md</code>, <code>.tacitus/</code> excluded)</li>
+<li>Agent memories (<code>.tacitus/memory/*.md</code>) — your agents&#39; memory follows you</li>
+<li>NOT synced (device-local by design): history, audit log, embedding
+vectors, templates. Attachments (non-<code>.md</code> files) are not synced in v1.</li>
+</ul>
+<h2>Merge semantics — &quot;no conflicts, no lost edits&quot;, precisely</h2>
+<p>Each note is a text CRDT (yrs). Local edits are captured as splices at scan
+time; concurrent edits always merge with both sides preserved — no conflict
+files, no blocked sync. Edits to the same few characters merge
+deterministically but can interleave; those notes are flagged for a human
+glance. Deletes are causal: an edit the deleter hadn&#39;t seen resurrects the
+note (edit wins); deleting after seeing the edits sticks.</p>
+<p>Remote changes are applied through the same transactional writer agents
+use: versioned in <code>.tacitus/history/</code>, revertible, and audited with
+<code>origin: &quot;sync&quot;</code>. Bulk bootstrap (&gt;200 notes) bypasses history and records
+one line in <code>.tacitus/sync/sync.log</code>.</p>
+<h2>Protocol (for relay implementers)</h2>
+<p>WebSocket, JSON text frames, blobs base64. Client → <code>hello {vault_id, token, since_seq}</code>; server → <code>welcome {latest_seq}</code> + backlog <code>update {seq, blob}</code>… then live updates. Client <code>push {blob}</code> → <code>ack {seq}</code> + fanout to
+ALL of the vault&#39;s connections, pusher included (cursors advance only
+through the update stream). Auth is trust-on-first-use per vault. Per-vault
+append-only JSONL log, fsynced; 512 MB cap in beta.</p>
+<h2>Caveats</h2>
+<ul>
+<li>Don&#39;t point sync at a vault that&#39;s also inside Dropbox/iCloud sync —
+cooperating writers only.</li>
+<li>One <code>sync run</code> process per vault per device.</li>
+<li>Compaction isn&#39;t implemented yet; very active vaults grow the relay log.</li>
+</ul>
+</article>
+<footer class="site">
+  <span class="fence">---</span>
+  <span>MIT · <a href="https://github.com/ionasrobert/tacitus-mcp-server">github.com/ionasrobert/tacitus-mcp-server</a></span>
+</footer>
+</div>
+</body>
+</html>

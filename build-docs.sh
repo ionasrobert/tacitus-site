@@ -16,6 +16,7 @@ nav() { # nav <current-slug>
   <a href="/docs/mcp-api.html"$( [ "$here" = mcp-api ] && echo ' class="here"' )><span class="br">[[</span>mcp-api<span class="br">]]</span></a>
   <a href="/docs/plugins.html"$( [ "$here" = plugins ] && echo ' class="here"' )><span class="br">[[</span>plugins<span class="br">]]</span></a>
   <a href="/docs/data-format.html"$( [ "$here" = data-format ] && echo ' class="here"' )><span class="br">[[</span>data-format<span class="br">]]</span></a>
+  <a href="/docs/sync.html"$( [ "$here" = sync ] && echo ' class="here"' )><span class="br">[[</span>sync<span class="br">]]</span></a>
   <a href="/pricing.html"><span class="br">[[</span>pricing<span class="br">]]</span></a>
 </nav>
 EOF
@@ -69,10 +70,12 @@ trap 'rm -rf "$tmp"' EXIT
 npx -y marked --gfm < "$SRC/MCP_API.md"     > "$tmp/mcp-api.body"
 npx -y marked --gfm < "$SRC/PLUGINS.md"     > "$tmp/plugins.body"
 npx -y marked --gfm < "$SRC/DATA_FORMAT.md" > "$tmp/data-format.body"
+npx -y marked --gfm < "$SRC/SYNC.md"        > "$tmp/sync.body"
 
 page mcp-api     "MCP API reference"        "$tmp/mcp-api.body"
 page plugins     "Plugins"                  "$tmp/plugins.body"
 page data-format "Data format (.tacitus/)"  "$tmp/data-format.body"
+page sync        "Sync (beta)"              "$tmp/sync.body"
 
 # docs landing
 cat > "$tmp/index.md" <<'EOF'
@@ -89,6 +92,8 @@ the public API: the same surface the desktop app builds on.
   Python / TypeScript / Rust quickstarts and ground rules.
 - [**Data format**](/docs/data-format.html) — the `.tacitus/` sidecar spec:
   memory, history, audit log, vectors. Plain files, no lock-in.
+- [**Sync (beta)**](/docs/sync.html) — E2E-encrypted CRDT sync between your
+  devices, live at `wss://sync.tacitus.md`. Free during beta.
 
 ## Elsewhere
 
