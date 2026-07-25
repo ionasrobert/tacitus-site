@@ -106,6 +106,9 @@ for hit in t.call(&quot;search&quot;, query=&quot;launch deadline&quot;, token_b
     print(hit[&quot;note_id&quot;], hit[&quot;score&quot;], hit[&quot;snippet&quot;][:60])
 </code></pre>
 <h2>3. Write a plugin in TypeScript</h2>
+<p>The typed route: <a href="../packages/sdk"><code>@dashiro/tacitus-sdk</code></a> wraps everything
+below — <code>TacitusClient.spawn({ vault })</code>, 25 typed methods, structured errors
+thrown as <code>TacitusToolError</code>. The raw MCP client, for reference:</p>
 <pre><code class="language-ts">import { Client } from &quot;@modelcontextprotocol/sdk/client/index.js&quot;;
 import { StdioClientTransport } from &quot;@modelcontextprotocol/sdk/client/stdio.js&quot;;
 
@@ -174,12 +177,155 @@ re-list and retry.</li>
 <li><strong>One writer at a time.</strong> Don&#39;t run several uncoordinated mutating
 integrations against the same vault simultaneously.</li>
 </ol>
-<h2>Roadmap: sandboxed in-app plugins</h2>
-<p>A capability-scoped plugin host (WASM via Wasmtime + TS/Deno) is planned for
-the desktop app: manifest-declared permissions, no ambient filesystem access,
-UI extension points. <strong>It does not exist yet</strong> — everything above works today.
-If you build something, open an issue; real integrations will shape that
-design.</p>
+<h2>5. Sandboxed WASM plugins (experimental)</h2>
+<p>The capability-scoped plugin host is real: crate <code>tacitus-plugins</code> runs a
+guest wasm module under Wasmtime with <strong>manifest-declared permissions, no
+WASI, no ambient filesystem access</strong>. The guest&#39;s only doors are two host
+functions — and the important one is the whole thesis in miniature:</p>
+<blockquote>
+<p><strong><code>tacitus.call</code> <em>is</em> <code>tools/call</code>.</strong> A sandboxed plugin calls the same
+tools, with the same argument shapes and the same <code>{ ok, data | error }</code>
+envelope, as any MCP agent. Capability scoping = a tool allowlist.</p>
+</blockquote>
+<h3>Manifest — <code>tacitus-plugin.toml</code></h3>
+<p>A plugin is a directory under <code>&lt;vault&gt;/.tacitus/plugins/&lt;name&gt;/</code> (directory
+name must equal the manifest <code>name</code>):</p>
+<pre><code class="language-toml">name = &quot;hello-tacitus&quot;            # ^[a-z0-9][a-z0-9-]*$
+version = &quot;0.1.0&quot;
+description = &quot;Read-only vault digest.&quot;
+entry = &quot;hello_tacitus.wasm&quot;      # relative to this file; &quot;..&quot; rejected
+
+[permissions]
+scope = &quot;read-only&quot;               # &quot;read-only&quot; | &quot;read-write&quot;
+tools = [&quot;search&quot;]                # exact allowlist; anything else → PERMISSION_DENIED
+
+# optional: run automatically on lifecycle events (a permission in itself —
+# embedders include it in user consent). Valid hooks: note_saved.
+hooks = [&quot;note_saved&quot;]
+</code></pre>
+<p>Hook delivery reuses <code>tacitus_run</code> with no ABI change — the input becomes
+<code>{&quot;event&quot;: {&quot;type&quot;: &quot;note_saved&quot;, &quot;note_id&quot;: &quot;…&quot;}}</code> inside the usual
+<code>{&quot;input&quot;: …, &quot;plugin&quot;: …}</code> payload. In the desktop app, hooks fire on editor
+saves only; plugin and sync writes never re-trigger them (no loops by
+construction).</p>
+<p>Validation happens at load, before any wasm compiles: unknown tools, write
+tools under <code>scope = &quot;read-only&quot;</code>, and entry paths that escape the plugin
+directory are all <code>INVALID_MANIFEST</code> with an actionable suggestion.</p>
+<h3>ABI v1</h3>
+<p>Payloads are UTF-8 JSON in guest linear memory, addressed as <code>(ptr &lt;&lt; 32) | len</code> packed into an <code>i64</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Guest exports</th>
+<th>Signature</th>
+<th>Contract</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>memory</code></td>
+<td>memory</td>
+<td>the linear memory</td>
+</tr>
+<tr>
+<td><code>tacitus_abi_version</code></td>
+<td><code>() -&gt; i32</code></td>
+<td>must return <code>1</code></td>
+</tr>
+<tr>
+<td><code>tacitus_alloc</code></td>
+<td><code>(len: i32) -&gt; i32</code></td>
+<td>pointer to <code>len</code> writable bytes</td>
+</tr>
+<tr>
+<td><code>tacitus_dealloc</code></td>
+<td><code>(ptr: i32, len: i32)</code></td>
+<td>free (a no-op is fine)</td>
+</tr>
+<tr>
+<td><code>tacitus_run</code></td>
+<td><code>(ptr: i32, len: i32) -&gt; i64</code></td>
+<td>entry point; input <code>{&quot;input&quot;: …, &quot;plugin&quot;: {name, version}}</code>; returns packed ptr/len of a <code>{ok, data|error}</code> envelope</td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th>Host imports (module <code>&quot;tacitus&quot;</code>)</th>
+<th>Signature</th>
+<th>Contract</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>call</code></td>
+<td><code>(tool_ptr, tool_len, args_ptr, args_len: i32) -&gt; i64</code></td>
+<td>run an allowlisted tool; <strong>always</strong> returns an envelope — denial is <code>PERMISSION_DENIED</code> data, never a trap</td>
+</tr>
+<tr>
+<td><code>log</code></td>
+<td><code>(level: i32, ptr: i32, len: i32)</code></td>
+<td>0=debug 1=info 2=warn 3=error; captured by the host</td>
+</tr>
+</tbody></table>
+<p><strong>All 25 tools of <a href="./MCP_API.md">MCP_API.md</a> are reachable in the sandbox</strong> —
+the host and the MCP server share one registry (<code>tacitus_core::tools</code>), so the
+surfaces cannot diverge. The manifest allowlist gates which of them a plugin
+may call; the 12 write tools (<code>remember</code>, <code>forget</code>, <code>commit_changes</code>,
+<code>revert</code>, <code>create_note</code>, <code>update_note</code>, <code>link</code>, <code>tag</code>, <code>create_from_template</code>,
+<code>toggle_task</code>, <code>rename_note</code>, <code>delete_note</code>) additionally require
+<code>scope = &quot;read-write&quot;</code>. (<code>propose_changes</code> is a dry-run and stays available
+read-only — committing is the guarded step.) Writes go through the same
+transactional <code>NoteWriter</code> as every agent — versioned, audited, revertible.</p>
+<h3>Limits (host policy — a manifest can never raise them)</h3>
+<p>Each <code>run()</code> gets a deterministic <strong>fuel</strong> budget (default 10⁹ instructions)
+and the guest&#39;s linear memory is capped (default 64 MiB). Embedders can also
+set a <strong>wall-clock deadline</strong> (<code>epoch_deadline_ms</code> — the desktop app uses 5s)
+so a hung guest cannot pin a thread; fuel bounds instructions, epochs bound
+time. A runaway or crashing guest surfaces as a structured <code>PLUGIN_TRAP</code>; a
+protocol violation (missing export, wrong ABI version, non-JSON output) as
+<code>PLUGIN_ABI</code>.</p>
+<h3>Try it</h3>
+<p>The reference guest lives at
+<a href="../examples/plugins/hello-tacitus/"><code>examples/plugins/hello-tacitus/</code></a> —
+ABI v1 by hand in ~100 lines of Rust, no SDK:</p>
+<pre><code class="language-sh">rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown \
+  --manifest-path examples/plugins/hello-tacitus/Cargo.toml
+cargo run -p tacitus-plugins --example run_plugin -- \
+  /path/to/vault examples/plugins/hello-tacitus &#39;{&quot;query&quot;:&quot;launch&quot;}&#39;
+</code></pre>
+<h3>Plugin registry</h3>
+<p><a href="../registry/plugins.json"><code>registry/plugins.json</code></a> is the public plugin
+index (served raw from this repo; the desktop app reads it). Each entry lists
+display metadata plus the plugin&#39;s files as <code>{path, url, sha256}</code> — installers
+verify every hash and then validate the downloaded manifest locally, so the
+registry can never grant more than the manifest the user approves. To publish
+a plugin: host your <code>.wasm</code> + <code>tacitus-plugin.toml</code> at stable URLs (e.g. a
+GitHub release) and open a PR adding an entry.</p>
+<h3>From the CLI (cron agents, scripts)</h3>
+<p>The native binary embeds the plugin runtime (build with
+<code>--no-default-features</code> for a lean server without it):</p>
+<pre><code class="language-sh">tacitus-mcp plugin list [--vault &lt;path&gt;]
+tacitus-mcp plugin run &lt;name&gt; [--vault &lt;path&gt;] [--input &#39;&lt;json&gt;&#39;] [--timeout-ms &lt;n&gt;]
+# cron: 0 7 * * * tacitus-mcp plugin run daily-digest --vault ~/vault
+</code></pre>
+<p><code>run</code> prints the <code>{ ok, data | error }</code> envelope on stdout, guest logs on
+stderr, and exits 0 only on <code>ok: true</code> — cron-friendly. Consent model:
+invoking a plugin from the terminal IS the consent, exactly like running any
+script; the manifest&#39;s scope still gates writes, and every write is audited
+as <code>plugin:&lt;name&gt;</code>, versioned and revertible. (The desktop app adds a stored
+approval flow because there plugins can also run automatically on hooks.)</p>
+<h3>In the desktop app</h3>
+<p>The Tacitus desktop app runs these plugins natively: it discovers
+<code>.tacitus/plugins/*</code> in the open vault, shows each plugin&#39;s <strong>permissions
+before anything executes</strong> (scope badge + tool allowlist), and requires
+explicit approval — consent is pinned to the permission set, so a plugin
+update that asks for more triggers re-approval. Runs execute in the same
+sandbox described above; writes land in the app&#39;s live index instantly and
+appear in the Activity tab attributed as <code>plugin:&lt;name&gt;</code>, diffable and
+revertible like any agent write.</p>
+<p>Roadmap from here: version upgrades in the store, per-author signing, and a
+TS/Deno host. If you build something, open an issue — real integrations shape
+this design.</p>
 </article>
 <footer class="site">
   <span class="fence">---</span>

@@ -34,8 +34,10 @@
 <h1>Tacitus MCP API Reference</h1>
 <p>The MCP tool contract <strong>is</strong> Tacitus&#39;s public API — the same surface agents,
 plugins, scripts, and the desktop app build on. This page documents every tool
-of the native server (v0.7.0, 25 tools). The npm server exposes the core 16
-(all except those marked <strong>native-first</strong>).</p>
+of the native server (v0.15.0, 25 tools). The npm server exposes the core 16
+(all except those marked <strong>native-first</strong>). The identical contract — same
+registry, same envelopes — is also served inside the WASM plugin sandbox via
+<code>tacitus.call</code> (see <a href="./PLUGINS.md#5-sandboxed-wasm-plugins-experimental">PLUGINS.md §5</a>).</p>
 <h2>Transport &amp; envelope</h2>
 <p>The server speaks <a href="https://modelcontextprotocol.io">MCP</a> over <strong>stdio</strong>
 (JSON-RPC 2.0). Start it with the vault folder as the only argument:</p>
@@ -516,6 +518,18 @@ never guess.</p>
 <tr>
 <td><code>INTERNAL</code></td>
 <td>unexpected server-side failure</td>
+</tr>
+<tr>
+<td><code>INVALID_MANIFEST</code></td>
+<td>bad <code>tacitus-plugin.toml</code> (unknown tool, write tool under read-only scope, entry escape)</td>
+</tr>
+<tr>
+<td><code>PLUGIN_ABI</code></td>
+<td>wasm guest broke ABI v1 (missing export, wrong version, non-JSON output)</td>
+</tr>
+<tr>
+<td><code>PLUGIN_TRAP</code></td>
+<td>wasm guest crashed or exceeded its fuel/memory limits</td>
 </tr>
 </tbody></table>
 </article>
