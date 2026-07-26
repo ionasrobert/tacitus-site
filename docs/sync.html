@@ -45,7 +45,15 @@ tacitus-mcp sync once --vault ~/vault
 
 # keep syncing in the background (30s scan interval)
 tacitus-mcp sync run --vault ~/vault
+
+# live mode: one persistent relay connection — remote edits land in ~1s
+tacitus-mcp sync run --live --vault ~/vault
 </code></pre>
+<p><code>--live</code> holds a single WebSocket open instead of a pass every tick: remote
+updates apply within a debounce (~250ms) of arriving, local edits are picked
+up by the scan tick (<code>--interval</code>, default 30s — there is no file watcher by
+design). The desktop app uses the same live session and nudges it after
+every save, so app-to-app convergence is sub-second.</p>
 <p>Default relay: <code>wss://sync.tacitus.md</code> (beta, free). Self-host with
 <code>--relay wss://your-host</code> — the relay is <code>crates/tacitus-relay</code>
 (Docker image included).</p>
@@ -83,16 +91,38 @@ note (edit wins); deleting after seeing the edits sticks.</p>
 use: versioned in <code>.tacitus/history/</code>, revertible, and audited with
 <code>origin: &quot;sync&quot;</code>. Bulk bootstrap (&gt;200 notes) bypasses history and records
 one line in <code>.tacitus/sync/sync.log</code>.</p>
+<h2>Presence (who&#39;s online)</h2>
+<p>Devices in a vault see each other live: online, which note, editing or
+not. Presence is <strong>ephemeral</strong> — it never enters the relay log, carries no
+sequence number, and gets no ack. Payloads are E2E-encrypted like updates,
+under a separate AAD domain (<code>&quot;{vault_id}#presence&quot;</code>), so the relay learns
+nothing and a sync blob can never be replayed as presence. Departure is a
+<code>gone</code> goodbye on clean shutdown, or a 45s TTL when a device crashes.
+Requires a 0.20+ relay; against an older relay presence is silently off
+(sync itself is unaffected — see compatibility below).</p>
 <h2>Protocol (for relay implementers)</h2>
-<p>WebSocket, JSON text frames, blobs base64. Client → <code>hello {vault_id, token, since_seq}</code>; server → <code>welcome {latest_seq}</code> + backlog <code>update {seq, blob}</code>… then live updates. Client <code>push {blob}</code> → <code>ack {seq}</code> + fanout to
-ALL of the vault&#39;s connections, pusher included (cursors advance only
-through the update stream). Auth is trust-on-first-use per vault. Per-vault
-append-only JSONL log, fsynced; 512 MB cap in beta.</p>
+<p>WebSocket, JSON text frames, blobs base64. Client → <code>hello {vault_id, token, since_seq, caps}</code>; server → <code>welcome {latest_seq, caps}</code> + backlog
+<code>update {seq, blob}</code>… then live updates. Client <code>push {blob}</code> → <code>ack {seq}</code></p>
+<ul>
+<li>fanout to ALL of the vault&#39;s connections, pusher included (cursors
+advance only through the update stream). Auth is trust-on-first-use per
+vault. Per-vault append-only JSONL log, fsynced; 512 MB cap in beta.</li>
+</ul>
+<p><strong>Extensions &amp; compatibility:</strong> new message <em>variants</em> are parse errors for
+old peers, so they are capability-gated: a client lists what it speaks in
+<code>hello.caps</code>, the relay lists what it supports in <code>welcome.caps</code> (both
+fields default to empty — 0.19 peers interoperate untouched). <code>presence {blob}</code> (both directions) is the first extension: the relay fans it out
+ONLY to connections that advertised the cap, never logs it, never assigns a
+seq, never acks it, and drops blobs over 8 KiB. Clients skip well-formed
+frames with unknown tags instead of dying, so future extensions stay
+deployable.</p>
 <h2>Caveats</h2>
 <ul>
 <li>Don&#39;t point sync at a vault that&#39;s also inside Dropbox/iCloud sync —
 cooperating writers only.</li>
-<li>One <code>sync run</code> process per vault per device.</li>
+<li>One sync process per vault per device: don&#39;t run <code>sync run</code> (live or not)
+against a vault the desktop app is already live-syncing — two engines
+race on the same <code>.tacitus/sync/</code> state.</li>
 <li>Compaction isn&#39;t implemented yet; very active vaults grow the relay log.</li>
 </ul>
 </article>
