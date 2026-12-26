@@ -1,22 +1,18 @@
-# tacitus-site
+# tacitus-site (retired)
 
-The website for [tacitus.md](https://tacitus.md) — static pages, no framework.
+**Do not deploy from this repo.** It holds the July 2026 version of
+[tacitus.md](https://tacitus.md); uploading it would overwrite the current site.
 
-- `index.html` — landing ("the page is a rendered Markdown note")
-- `pricing.html` — tiers as a task list + waitlist form
-- `build-docs.sh` — renders `../tacitus-mcp-server/docs/*.md` into `docs/` (needs the sibling checkout; uses `npx marked`)
-- `deploy/tacitus.md.conf` — mirror of the production nginx vhost
-- `deploy/waitlist/` — the `/api/waitlist` endpoint: stdlib-only Python + hardened systemd unit (`DynamicUser`, state in `/var/lib/tacitus-waitlist/`)
+The site now lives in
+[tacitus-mcp-server](https://github.com/ionasrobert/tacitus-mcp-server):
 
-## Deploy (host: h2)
+- `site/` — the pages
+- `scripts/build-site.mjs` — builds docs, guides and the sitemap
+- `scripts/deploy-site.sh` — previews and deploys
+- `deploy/tacitus.md.conf` — nginx vhosts
 
-```sh
-./build-docs.sh                                            # if docs changed
-rsync -a index.html pricing.html favicon.svg assets docs h2:/var/www/tacitus.md/
-# config/service changes additionally need:
-#   scp deploy/tacitus.md.conf h2:/etc/nginx/sites-enabled/tacitus.md.conf
-#   scp deploy/waitlist/* h2:/opt/tacitus-waitlist/ (+ unit to /etc/systemd/system/)
-#   ssh h2 'nginx -t && systemctl reload nginx'
-```
-
-Waitlist signups: `ssh h2 'cat /var/lib/tacitus-waitlist/waitlist.jsonl'`
+One piece exists only here: `deploy/waitlist/`, the source of the old
+`/api/waitlist` endpoint. The current site no longer uses it, but it was still
+running in production on 2026-12-26. Signups are in
+`/var/lib/tacitus-waitlist/waitlist.jsonl` on the server; export what is needed
+before stopping the service.
